@@ -178,6 +178,7 @@ The dump authenticates with `pgPassword` from `store.json`, so the two halves ar
 3. **The datastores are private.** PostgreSQL, Redis, and MinIO are sidecars of this service and cannot be shared with, or substituted by, other StartOS services.
 4. **Member display names are local.** They live in `store.json`, not upstream, so they do not follow members to another relay.
 5. **No browsable web page.** A browser opening the relay's address gets a 404: `/` serves only the NIP-11 document and WebSocket upgrades, and the bundled web assets answer invite links (`/invite/<token>`) and `/assets/`. The interface is `type: 'api'` for that reason; members connect with Buzz Desktop or another Nostr client.
+6. **Upgrades migrate the database on first start and cannot be undone.** The relay applies upstream's migrations at startup (`BUZZ_AUTO_MIGRATE=true`); StartOS refuses downgrades, so the way back is a backup restore. From `0.3.0`, migration `0083` stops startup while two listed channels (open, not unlisted, not deleted streams or forums) in a community share a name ignoring case, until one is renamed. A database too large for the migrations' five-second index budget also stops startup — see `UPDATING.md`.
 
 ---
 

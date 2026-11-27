@@ -45,3 +45,4 @@ Your two devices do the rest between themselves. The QR carries a one-time secre
 
 - Your community lives at exactly one address, fixed when the relay first starts. Even if this server is reachable several ways, only that one address will find your community — the others will not.
 - Closed relay only -- membership is owner-invite-only, with no open-registration mode.
+- Updating applies database changes the first time the relay starts, and cannot be undone except by restoring a backup. Take a backup before updating. If two public channels have the same name (ignoring capitals), rename one before you update: version 0.3.0 will not start while they share a name.
