@@ -11,6 +11,7 @@ export const migrateDatabase = sdk.setupOnInit(
     const password = await storeJson.read((store) => store.pgPassword).once()
     if (!password) throw new Error('No pgPassword found in store.json')
 
+    const timeout = 300_000
     const relay = sdk.SubContainer.of(
       effects,
       { imageId: 'buzz-relay' },
@@ -24,24 +25,36 @@ export const migrateDatabase = sdk.setupOnInit(
       .addOneshot('migrate', {
         subcontainer: relay,
         exec: {
-          // A failed oneshot is retried until the timeout; report the failure
-          // from here instead, so init fails at once with upstream's message.
-          fn: async () => {
+          // Failed oneshots retry, so report the error after the chain stops.
+          fn: async (_subcontainer, signal) => {
+            if (signal.aborted) return null
+
             phase.start()
-            const result = await relay.exec(
-              ['/usr/local/bin/buzz-admin', 'migrate'],
-              { env: { DATABASE_URL: postgresUrl(password) }, timeout: null },
-            )
-            if (result.exitCode !== 0)
-              failure =
-                result.stderr.toString().trim() ||
-                `buzz-admin migrate exited with ${result.exitCode}`
-            return null
+            const abort = new AbortController()
+            const cancel = () => abort.abort()
+            signal.addEventListener('abort', cancel, { once: true })
+            try {
+              const result = await relay.exec(
+                ['/usr/local/bin/buzz-admin', 'migrate'],
+                {
+                  env: { DATABASE_URL: postgresUrl(password) },
+                  timeout,
+                  abort,
+                },
+              )
+              if (result.exitCode !== 0)
+                failure =
+                  result.stderr.toString().trim() ||
+                  `buzz-admin migrate exited with ${result.exitCode}`
+              return null
+            } finally {
+              signal.removeEventListener('abort', cancel)
+            }
           },
         },
         requires: ['postgres'],
       })
-      .runUntilSuccess(300_000)
+      .runUntilSuccess(timeout)
 
     if (failure) throw new Error(failure)
     phase.complete()
