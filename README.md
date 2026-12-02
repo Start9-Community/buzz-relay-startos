@@ -107,6 +107,8 @@ Install generates every internal secret into `store.json` (`init/seedFiles.ts`) 
 
 That ordering is deliberate rather than incidental. The address is not auto-defaulted because first start turns the choice into `boundRelayUrl` permanently, so the package refuses to guess on the user's behalf. See [Tasks](#tasks) for the sequence and [File Models](#file-models) for why it is irreversible.
 
+Install, update and restore start PostgreSQL temporarily and run upstream's `buzz-admin migrate` before normal startup (`init/migrateDatabase.ts`). A migration failure fails initialization; on an update, StartOS restores the previous package and data instead of accepting a relay that cannot start. The running relay has `BUZZ_AUTO_MIGRATE=false`. Init and normal startup share the PostgreSQL daemon definition and connection URL in `utils/index.ts`.
+
 ## Actions
 
 Two are user-facing. The third is hidden and reachable only through the task that raises it.
@@ -178,6 +180,8 @@ The dump authenticates with `pgPassword` from `store.json`, so the two halves ar
 3. **The datastores are private.** PostgreSQL, Redis, and MinIO are sidecars of this service and cannot be shared with, or substituted by, other StartOS services.
 4. **Member display names are local.** They live in `store.json`, not upstream, so they do not follow members to another relay.
 5. **No browsable web page.** A browser opening the relay's address gets a 404: `/` serves only the NIP-11 document and WebSocket upgrades, and the bundled web assets answer invite links (`/invite/<token>`) and `/assets/`. The interface is `type: 'api'` for that reason; members connect with Buzz Desktop or another Nostr client.
+6. **Listed channel names are unique within a community, ignoring case.** This covers open, not unlisted, not deleted streams and forums; archived channels still hold their names. PostgreSQL enforces the rule with a unique index.
+7. **A completed update cannot be undone.** `versions/current.ts` declares `down: IMPOSSIBLE`, so StartOS refuses any downgrade. Schema migrations run during initialization, while an unsuccessful update can still roll back — see `UPDATING.md`.
 
 ---
 

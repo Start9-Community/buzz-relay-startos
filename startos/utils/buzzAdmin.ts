@@ -1,7 +1,7 @@
 import { T } from '@start9labs/start-sdk'
 import { storeJson } from '../fileModels/store.json'
 import { sdk } from '../sdk'
-import { POSTGRES_DB, POSTGRES_USER } from './constants'
+import { postgresUrl } from './index'
 
 // Used by actions/manageMembers.ts to exec buzz-admin -- the CLI bundled in the
 // same image as buzz-relay -- in a short-lived container, per
@@ -25,7 +25,7 @@ export async function execBuzzAdmin(
   const relayUrl = store?.relayUrl ?? ''
 
   const env: Record<string, string> = {
-    DATABASE_URL: `postgres://${POSTGRES_USER}:${pgPassword}@127.0.0.1:5432/${POSTGRES_DB}`,
+    DATABASE_URL: postgresUrl(pgPassword),
     RELAY_URL: relayUrl,
   }
   if (opts.write) {

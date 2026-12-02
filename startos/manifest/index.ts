@@ -16,14 +16,13 @@ export const manifest = setupManifest({
   volumes: ['main', 'db'],
   images: {
     // Confirmed multi-arch (amd64 + arm64) via registry manifest inspection.
-    // Upstream publishes no semver image tag, only ':main' (floating) and
-    // per-commit 'sha-<7>'. Pinned to a commit this package has been tested
-    // against, so an install can't pull an untested image. Bump deliberately,
-    // with a fresh test pass -- and move the manifest version to match the
-    // buzz-relay crate version at the new commit (see UPDATING.md).
+    // Pinned to an upstream relay release tag (':0.3.0' = commit 75d38b6), not
+    // ':main' or the moving ':0.3' / ':latest' aliases, so an install can't
+    // pull an untested image. Bump deliberately, with a fresh test pass, and
+    // move the manifest version to match (see UPDATING.md).
     'buzz-relay': {
       source: {
-        dockerBuild: { buildArgs: { IMAGE: 'ghcr.io/block/buzz:sha-9e8c9fc' } },
+        dockerBuild: { buildArgs: { IMAGE: 'ghcr.io/block/buzz:0.3.0' } },
       },
       arch: ['x86_64', 'aarch64'],
     },

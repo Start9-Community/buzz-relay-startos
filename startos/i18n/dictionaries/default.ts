@@ -63,6 +63,9 @@ const dict = {
   'That npub is not valid — check it for typos. Every character matters, and the key carries its own checksum, so a single wrong character makes the whole key unreadable.': 65,
   'The same Nostr identity is listed twice. Each member can appear only once.': 84,
   "That is the relay owner's own key. The owner is always a member — change that identity with Set Relay Owner.": 85,
+
+  // init/migrateDatabase.ts
+  'Applying database migrations': 98,
 } as const
 
 /**

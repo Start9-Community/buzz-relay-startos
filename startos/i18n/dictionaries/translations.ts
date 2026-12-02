@@ -51,6 +51,7 @@ export default {
     65: 'Ese npub no es válido: revísalo por si hay erratas. Cada carácter cuenta y la clave lleva su propia suma de verificación, así que un solo carácter incorrecto hace que toda la clave sea ilegible.',
     84: 'La misma identidad Nostr aparece dos veces. Cada miembro solo puede aparecer una vez.',
     85: 'Esa es la clave del propio propietario del relay. El propietario siempre es miembro: cambia esa identidad con Establecer propietario del relay.',
+    98: 'Aplicando migraciones de la base de datos',
   },
   de_DE: {
     0: 'Starte Buzz Relay!',
@@ -102,6 +103,7 @@ export default {
     65: 'Dieser npub ist ungültig — prüfen Sie ihn auf Tippfehler. Jedes Zeichen zählt, und der Schlüssel enthält seine eigene Prüfsumme, sodass ein einziges falsches Zeichen den gesamten Schlüssel unlesbar macht.',
     84: 'Dieselbe Nostr-Identität ist zweimal aufgeführt. Jedes Mitglied darf nur einmal vorkommen.',
     85: 'Das ist der Schlüssel des Relay-Eigentümers selbst. Der Eigentümer ist immer Mitglied — ändern Sie diese Identität mit „Relay-Eigentümer festlegen“.',
+    98: 'Datenbankmigrationen werden angewendet',
   },
   pl_PL: {
     0: 'Uruchamianie Buzz Relay!',
@@ -153,6 +155,7 @@ export default {
     65: 'Ten npub jest nieprawidłowy — sprawdź, czy nie ma literówek. Liczy się każdy znak, a klucz zawiera własną sumę kontrolną, więc jeden błędny znak sprawia, że cały klucz jest nieczytelny.',
     84: 'Ta sama tożsamość Nostr jest wymieniona dwukrotnie. Każdy członek może wystąpić tylko raz.',
     85: 'To klucz samego właściciela relay. Właściciel zawsze jest członkiem — zmień tę tożsamość za pomocą opcji Ustaw właściciela relay.',
+    98: 'Stosowanie migracji bazy danych',
   },
   fr_FR: {
     0: 'Démarrage de Buzz Relay !',
@@ -204,5 +207,6 @@ export default {
     65: "Ce npub n'est pas valide — vérifiez qu'il ne contient pas de fautes de frappe. Chaque caractère compte et la clé porte sa propre somme de contrôle, donc un seul caractère erroné rend la clé entière illisible.",
     84: "La même identité Nostr est listée deux fois. Chaque membre ne peut apparaître qu'une seule fois.",
     85: "C'est la clé du propriétaire du relais lui-même. Le propriétaire est toujours membre — modifiez cette identité avec « Définir le propriétaire du relais ».",
+    98: 'Application des migrations de la base de données',
   },
 } satisfies Record<string, LangDict>

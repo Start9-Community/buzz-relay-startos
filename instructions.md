@@ -45,3 +45,4 @@ Your two devices do the rest between themselves. The QR carries a one-time secre
 
 - Your community lives at exactly one address, fixed when the relay first starts. Even if this server is reachable several ways, only that one address will find your community — the others will not.
 - Closed relay only -- membership is owner-invite-only, with no open-registration mode.
+- Listed public stream and forum channels in a community must have different names, ignoring capitals. Archived channels still hold their names; private and unlisted channels may repeat names.
