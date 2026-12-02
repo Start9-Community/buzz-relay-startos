@@ -6,9 +6,8 @@ import {
   MINIO_PORT,
   PAIRING_PATH,
   PAIRING_PORT,
-  POSTGRES_DB,
-  POSTGRES_PATH,
-  POSTGRES_USER,
+  postgresDaemons,
+  postgresUrl,
   PROXY_PORT,
   RELAY_HEALTH_PORT,
   RELAY_PORT,
@@ -52,22 +51,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // Caddy serves the pairing sidecar at PAIRING_PATH on this same address, so
   // there is nothing to look up or store -- it is the community's own URL.
   const pairingUrl = relayUrl ? new URL(PAIRING_PATH, relayUrl).href : ''
-
-  /**
-   * ======================== PostgreSQL sidecar ========================
-   * Dedicated instance for this package only — not a shared StartOS dependency.
-   */
-  const postgresSub = sdk.SubContainer.of(
-    effects,
-    { imageId: 'postgres' },
-    sdk.Mounts.of().mountVolume({
-      volumeId: 'db',
-      subpath: null,
-      mountpoint: POSTGRES_PATH,
-      readonly: false,
-    }),
-    'postgres',
-  )
 
   /**
    * ======================== Redis sidecar ========================
@@ -148,40 +131,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   )
 
   return (
-    sdk.Daemons.of(effects)
-      .addDaemon('postgres', {
-        subcontainer: postgresSub,
-        exec: {
-          command: sdk.useEntrypoint(['-c', 'listen_addresses=127.0.0.1']),
-          env: {
-            POSTGRES_DB: POSTGRES_DB,
-            POSTGRES_USER: POSTGRES_USER,
-            POSTGRES_PASSWORD: pgPassword,
-          },
-        },
-        ready: {
-          display: null, // internal sidecar
-          fn: async () => {
-            const result = await postgresSub.exec([
-              'pg_isready',
-              '-q',
-              '-h',
-              '127.0.0.1',
-              '-U',
-              POSTGRES_USER,
-              '-d',
-              POSTGRES_DB,
-            ])
-            return result.exitCode === 0
-              ? { result: 'success', message: i18n('PostgreSQL is ready') }
-              : {
-                  result: 'loading',
-                  message: i18n('Waiting for PostgreSQL to be ready'),
-                }
-          },
-        },
-        requires: [],
-      })
+    postgresDaemons(effects, pgPassword)
       .addDaemon('redis', {
         subcontainer: redisSub,
         exec: {
@@ -313,7 +263,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
           env: {
             BUZZ_BIND_ADDR: `127.0.0.1:${RELAY_PORT}`,
             BUZZ_HEALTH_PORT: String(RELAY_HEALTH_PORT),
-            DATABASE_URL: `postgres://${POSTGRES_USER}:${pgPassword}@127.0.0.1:5432/${POSTGRES_DB}`,
+            DATABASE_URL: postgresUrl(pgPassword),
             REDIS_URL: `redis://:${redisPassword}@127.0.0.1:6379`,
             BUZZ_S3_ENDPOINT: `http://127.0.0.1:${MINIO_PORT}`,
             BUZZ_S3_ADDRESSING_STYLE: 'path',
@@ -321,10 +271,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             BUZZ_S3_SECRET_KEY: minioSecretKey,
             BUZZ_S3_BUCKET: MINIO_BUCKET,
             BUZZ_GIT_REPO_PATH: '/data/git',
-            // Opt-in in the raw binary (unlike the Helm chart's default) — see
-            // Phase 0 spike. Migrations are embedded via sqlx::migrate!, so no
-            // separate migrate oneshot is needed.
-            BUZZ_AUTO_MIGRATE: 'true',
+            BUZZ_AUTO_MIGRATE: 'false',
             BUZZ_RELAY_PRIVATE_KEY: relayPrivateKey,
             BUZZ_GIT_HOOK_HMAC_SECRET: gitHookHmacSecret,
             // Closed-relay-only v1 (see project decision log).
@@ -357,7 +304,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 errorMessage: i18n('Buzz Relay is not ready'),
               },
             ),
-          // First boot runs migrations before the health port comes up.
           gracePeriod: 60_000,
         },
         // pairing-relay: upstream's own compose.pairing.yml has the main

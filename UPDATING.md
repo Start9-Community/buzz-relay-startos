@@ -1,43 +1,40 @@
 # Updating the upstream version
 
 Upstream is the prebuilt image `ghcr.io/block/buzz`, built from the `block/buzz`
-monorepo. There is no released semver image tag: the registry carries only
-`:main`, which floats, and a per-commit `sha-<short>` tag. This package pins a
-`sha-<short>` so an install can never pull an image it has not been tested
-against, which means a bump is a deliberate act, not something `npm update` or a
-floating tag does for you.
+monorepo. Since `0.3.0` the registry carries relay release tags (`:0.3.0`),
+moving aliases (`:0.3`, `:latest`) and per-commit `sha-<short>` tags, plus the
+floating `:main`. This package pins an exact release tag, never an alias or
+`:main`, so an install can never pull an image it has not been tested against.
+A bump is a deliberate act, not something `npm update` or a floating tag does
+for you.
 
-Because the image tag carries no version, the manifest's version comes from the
-`buzz-relay` **crate** version at the pinned commit. The two are tracked
-separately and both have to move.
+The manifest version follows the `buzz-relay` **crate** version at the pinned
+commit, which for a release tag is the release number itself.
 
 ## Determining the upstream version
 
 The current pin is the `IMAGE` build arg of the `buzz-relay` image in
 `startos/manifest/index.ts`, which the root `Dockerfile` builds on.
 
-Pick the commit you intend to ship — usually the newest one on `main` that has a
-published image — and read the crate version at that commit:
+Take the newest relay release tag. Its index annotation
+`org.opencontainers.image.revision` names the commit; read the crate version
+there to confirm it matches the tag, and confirm the image is multi-arch:
 
 ```bash
-COMMIT=<full-or-short-sha>
-curl -sL "https://raw.githubusercontent.com/block/buzz/$COMMIT/crates/buzz-relay/Cargo.toml" | grep -m1 '^version'
-```
-
-Confirm the image for that commit actually exists and is multi-arch before
-pinning it:
-
-```bash
+TAG=0.3.0
 TOKEN=$(curl -s "https://ghcr.io/token?scope=repository:block/buzz:pull&service=ghcr.io" | jq -r .token)
-curl -sI -H "Authorization: Bearer $TOKEN" \
+curl -s -H "Authorization: Bearer $TOKEN" \
   -H "Accept: application/vnd.oci.image.index.v1+json" \
-  "https://ghcr.io/v2/block/buzz/manifests/sha-${COMMIT:0:7}"
+  "https://ghcr.io/v2/block/buzz/manifests/$TAG" |
+  jq '{rev: .annotations["org.opencontainers.image.revision"], arch: [.manifests[].platform.architecture]}'
+COMMIT=<rev from above>
+curl -sL "https://raw.githubusercontent.com/block/buzz/$COMMIT/crates/buzz-relay/Cargo.toml" | grep -m1 '^version'
 ```
 
 ## Applying the bump
 
 1. `startos/manifest/index.ts` — set the `buzz-relay` image's `IMAGE` build
-   arg to `ghcr.io/block/buzz:sha-<short>`. Leave the other five images alone;
+   arg to `ghcr.io/block/buzz:<release tag>`. Leave the other five images alone;
    they track their own upstreams.
 2. `startos/versions/current.ts` — set `version` to `<crate version>:0`, or bump
    the revision instead if the crate version has not moved since the last
@@ -57,24 +54,38 @@ curl -sI -H "Authorization: Bearer $TOKEN" \
    never offer, and that a role change needs a `remove-member` before the
    `add-member` (upstream inserts `ON CONFLICT … DO NOTHING`).
 
-## Schema migrations that stop startup
+## Schema migration compatibility
 
-With `BUZZ_AUTO_MIGRATE=true` the relay applies every new file in `migrations/`
-at startup, and some refuse to run against existing data — the relay then
-crash-loops. Diff the two commits' `migrations/` listings (the contents API at
-each ref; GitHub's compare truncates its file list on a large range) and read
-every new file for a `RAISE EXCEPTION`. A fresh install never exercises these.
+`init/migrateDatabase.ts` starts PostgreSQL temporarily and runs upstream's
+`buzz-admin migrate` during install, update and restore. A failure fails initialization;
+on an update, StartOS restores the previous package and data. Keep schema
+work in this phase, not only at relay startup: a startup failure is too late
+for update rollback. The running relay has `BUZZ_AUTO_MIGRATE=false`.
 
-Past `sha-9e8c9fc`, each of these needs package-side work before the pin can move:
+Diff the two commits' `migrations/` listings (the contents API at each ref;
+GitHub's compare truncates its file list on a large range) and read every new
+file for a `RAISE EXCEPTION`. A fresh install never exercises populated-data
+guards.
 
-- `0076`, `0078`, `0081` refuse a non-empty table whose new index was not
-  prebuilt. `0078` covers `channel_members`, so every relay in use hits it.
-  Build each index with `CREATE INDEX CONCURRENTLY` first, as upstream's
-  `docs/artifact-sync-deployment.md` and `docs/profile-search.md` describe.
-- `0083` refuses duplicate case-insensitive listed channel names, which
-  `sha-9e8c9fc` permits. It needs upstream's staged upgrade in
-  `docs/channel-name-uniqueness-deployment.md`: ship a release containing #8782
-  first, rename duplicates through the relay, confirm none remain.
+The guards that matter as of `0.3.0` (migrations `0069`–`0086`):
+
+- Upstream's migrator prebuilds missing indexes for `0076`, `0078`, and
+  `0081`, each in its own transaction under a one-second lock and five-second
+  statement budget. `0086` builds its index inline under the same budgets.
+  A larger database can still exceed a budget and fail the update. The
+  out-of-band prebuild is described in upstream's
+  `docs/artifact-sync-deployment.md`, `docs/profile-search.md`, and
+  `docs/private-media-index-deployment.md`; this package does not automate
+  those maintenance procedures. Direct SQL application of `0076`, `0078`,
+  and `0081` refuses a populated table instead of using the migrator's
+  prebuild path.
+- `0083` refuses duplicate case-insensitive listed channel names. Upstream
+  ships it as the contract half of a two-release rule
+  (`docs/channel-name-uniqueness-deployment.md`). A database with duplicates
+  fails the update rather than leaving the new relay crash-looping. The
+  affected channels are open, not unlisted, not deleted streams and forums,
+  grouped by `lower(name)` per community; archived channels still count.
+  Release notes must tell users to resolve duplicates before updating.
 
 ## What must not change in a bump
 
