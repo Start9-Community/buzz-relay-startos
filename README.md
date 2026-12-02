@@ -181,7 +181,7 @@ The dump authenticates with `pgPassword` from `store.json`, so the two halves ar
 4. **Member display names are local.** They live in `store.json`, not upstream, so they do not follow members to another relay.
 5. **No browsable web page.** A browser opening the relay's address gets a 404: `/` serves only the NIP-11 document and WebSocket upgrades, and the bundled web assets answer invite links (`/invite/<token>`) and `/assets/`. The interface is `type: 'api'` for that reason; members connect with Buzz Desktop or another Nostr client.
 6. **Listed channel names are unique within a community, ignoring case.** This covers open, not unlisted, not deleted streams and forums; archived channels still hold their names. PostgreSQL enforces the rule with a unique index.
-7. **Successful schema upgrades cannot be downgraded.** StartOS refuses downgrades; returning to an older version requires restoring a backup. Schema migrations run during initialization, while an unsuccessful update can still roll back — see `UPDATING.md`.
+7. **A completed update cannot be undone.** `versions/current.ts` declares `down: IMPOSSIBLE`, so StartOS refuses any downgrade. Schema migrations run during initialization, while an unsuccessful update can still roll back — see `UPDATING.md`.
 
 ---
 
