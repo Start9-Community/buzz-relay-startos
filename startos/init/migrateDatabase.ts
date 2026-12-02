@@ -11,23 +11,39 @@ export const migrateDatabase = sdk.setupOnInit(
     const password = await storeJson.read((store) => store.pgPassword).once()
     if (!password) throw new Error('No pgPassword found in store.json')
 
+    const relay = sdk.SubContainer.of(
+      effects,
+      { imageId: 'buzz-relay' },
+      sdk.Mounts.of(),
+      'buzz-migrate',
+    )
     const phase = progress.addPhase(i18n('Applying database migrations'), 1)
-    phase.start()
+    let failure: string | null = null
+
     await postgresDaemons(effects, password)
       .addOneshot('migrate', {
-        subcontainer: sdk.SubContainer.of(
-          effects,
-          { imageId: 'buzz-relay' },
-          sdk.Mounts.of(),
-          'buzz-migrate',
-        ),
+        subcontainer: relay,
         exec: {
-          command: ['/usr/local/bin/buzz-admin', 'migrate'],
-          env: { DATABASE_URL: postgresUrl(password) },
+          // A failed oneshot is retried until the timeout; report the failure
+          // from here instead, so init fails at once with upstream's message.
+          fn: async () => {
+            phase.start()
+            const result = await relay.exec(
+              ['/usr/local/bin/buzz-admin', 'migrate'],
+              { env: { DATABASE_URL: postgresUrl(password) }, timeout: null },
+            )
+            if (result.exitCode !== 0)
+              failure =
+                result.stderr.toString().trim() ||
+                `buzz-admin migrate exited with ${result.exitCode}`
+            return null
+          },
         },
         requires: ['postgres'],
       })
       .runUntilSuccess(300_000)
+
+    if (failure) throw new Error(failure)
     phase.complete()
   },
 )
