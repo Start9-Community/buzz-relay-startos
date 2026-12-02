@@ -5,7 +5,7 @@ export const manifest = setupManifest({
   id: 'buzz-relay',
   title: 'Buzz Relay',
   license: 'Apache-2.0', // matches upstream block/buzz
-  packageRepo: 'https://github.com/Start9-Community/buzz-relay-startos',
+  packageRepo: 'https://github.com/Start9Labs/buzz-relay-startos',
   upstreamRepo: 'https://github.com/block/buzz',
   marketingUrl: 'https://buzz.xyz',
   donationUrl: null,

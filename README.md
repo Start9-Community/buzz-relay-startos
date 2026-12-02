@@ -12,7 +12,7 @@
 [Buzz](https://github.com/block/buzz) is a Nostr-based relay for private, invite-only communities. This package runs a closed, single-owner relay with PostgreSQL, Redis, and S3-compatible object storage bundled as private sidecars, plus a pairing sidecar for QR device pairing.
 
 - **Upstream repo:** <https://github.com/block/buzz>
-- **Wrapper repo:** <https://github.com/Start9-Community/buzz-relay-startos>
+- **Wrapper repo:** <https://github.com/Start9Labs/buzz-relay-startos>
 
 ---
 

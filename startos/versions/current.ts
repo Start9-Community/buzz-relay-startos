@@ -1,7 +1,7 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '0.3.0:0',
+  version: '0.3.0:1',
   releaseNotes: {
     en_US:
       'Updates Buzz Relay to 0.3.0. Listed public stream and forum channel names must now be unique within each community, ignoring case; archived channels still count. Before updating, rename duplicate channels in Buzz and take a backup. If database migrations fail, StartOS rejects the update and restores the previous package and data. [Upstream changes](https://github.com/block/buzz/compare/9e8c9fc...75d38b6).',
